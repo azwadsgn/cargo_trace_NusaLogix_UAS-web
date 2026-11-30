@@ -1,0 +1,611 @@
+{
+	"info": {
+		"_postman_id": "cargotrace-api-v1-uas",
+		"name": "CargoTrace REST API - NusaLogix",
+		"description": "Comprehensive REST API Collection for CargoTrace Global Shipment Visibility & Tracking Platform.\nWeb Programming 2 - Final Project (UAS).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://127.0.0.1:8000",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Register New Account",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"PT Semiconductor Mitra\",\n    \"email\": \"mitra@semiconductor.com\",\n    \"password\": \"password\",\n    \"password_confirmation\": \"password\",\n    \"role\": \"customer\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "register"]
+						}
+					}
+				},
+				{
+					"name": "Login (Admin / Operator / Customer)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.token) {",
+									"        pm.collectionVariables.set('token', jsonData.data.token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@cargotrace.com\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "login"]
+						}
+					}
+				},
+				{
+					"name": "Get Authenticated User",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/user",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "user"]
+						}
+					}
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "logout"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Shipments Core",
+			"item": [
+				{
+					"name": "List All Shipments (Role-Aware)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments?status=IN_TRANSIT&per_page=10",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments"],
+							"query": [
+								{
+									"key": "status",
+									"value": "IN_TRANSIT"
+								},
+								{
+									"key": "per_page",
+									"value": "10"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Create New Shipment (Operator/Admin)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"shipment_number\": \"SHP-2024-998811\",\n    \"customer_id\": 3,\n    \"carrier_id\": 1,\n    \"origin_id\": 1,\n    \"destination_id\": 2,\n    \"cargo_type\": \"High-Precision Optical Sensors & Microchips\",\n    \"weight\": 250.75,\n    \"volume\": 3.5,\n    \"expected_departure\": \"2026-12-01\",\n    \"expected_arrival\": \"2026-12-05\",\n    \"handling_instructions\": \"ESD Safe, Fragile, Climate-Controlled (18-22C)\",\n    \"security_seal_number\": \"SEAL-TECH-77112\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments"]
+						}
+					}
+				},
+				{
+					"name": "Get Shipment Details by ID",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments", "1"]
+						}
+					}
+				},
+				{
+					"name": "Update Status Lifecycle (Operator/Admin)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"BOOKED\",\n    \"location_name\": \"PSA Singapore Gateway Hub\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Shipment (Admin Only)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Tracking Events",
+			"item": [
+				{
+					"name": "Get Shipment Tracking Timeline",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments/1/tracking",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments", "1", "tracking"]
+						}
+					}
+				},
+				{
+					"name": "Add Tracking Checkpoint (Operator/Admin)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"location_name\": \"Selat Sunda Vessel Checkpoint\",\n    \"event_time\": \"2026-11-30 14:00:00\",\n    \"latitude\": -5.92,\n    \"longitude\": 105.85,\n    \"description\": \"Kapal kontainer melintas Selat Sunda dalam kecepatan normal 18 knots.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments/1/tracking",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments", "1", "tracking"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Exceptions Management",
+			"item": [
+				{
+					"name": "Get Shipment Exceptions",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments/1/exceptions",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments", "1", "exceptions"]
+						}
+					}
+				},
+				{
+					"name": "Report New Exception (Operator/Admin)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"exception_type\": \"WEATHER_DELAY\",\n    \"severity\": \"HIGH\",\n    \"notes\": \"Badai laut ekstrem di perairan Laut Jawa mengharuskan kapal menurunkan kecepatan.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/shipments/1/exceptions",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "shipments", "1", "exceptions"]
+						}
+					}
+				},
+				{
+					"name": "Update Exception Status (Resolve / Investigating)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"RESOLVED\",\n    \"resolution_notes\": \"Kondisi cuaca membaik, kapal kembali berlayar dengan kecepatan optimal.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/exceptions/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "exceptions", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Carriers & Locations",
+			"item": [
+				{
+					"name": "Get All Carriers",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/carriers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "carriers"]
+						}
+					}
+				},
+				{
+					"name": "Create Carrier (Admin Only)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Pacific Tech Air Express\",\n    \"code\": \"PTA\",\n    \"phone\": \"021-555099\",\n    \"email\": \"ops@pacifictechair.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/carriers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "carriers"]
+						}
+					}
+				},
+				{
+					"name": "Get All Locations",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/locations",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "locations"]
+						}
+					}
+				},
+				{
+					"name": "Create Location (Admin Only)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Incheon International Semiconductor Hub\",\n    \"city\": \"Incheon\",\n    \"country\": \"South Korea\",\n    \"latitude\": 37.4602,\n    \"longitude\": 126.4407\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/locations",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "locations"]
+						}
+					}
+				}
+			]
+		}
+	]
+}
