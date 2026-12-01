@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Global Logistics Hub - NusaLogix')
-@section('page_title', 'Global Logistics Hub')
+@section('title', 'Cuaca, Kurs & Berita - NusaLogix')
+@section('page_title', 'Cuaca, Kurs & Berita')
 
 @push('styles')
 <style>

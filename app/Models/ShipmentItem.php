@@ -9,6 +9,8 @@ class ShipmentItem extends Model
 {
     use HasFactory;
 
+    protected $table = 'shipment_items';
+
     protected $guarded = ['id'];
 
     public function shipment()

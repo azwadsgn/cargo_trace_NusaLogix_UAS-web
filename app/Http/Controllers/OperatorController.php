@@ -152,6 +152,7 @@ class OperatorController extends Controller
         TrackingEvent::create([
             'shipment_id' => $shipment->id,
             'event_type' => 'CREATED',
+            'status' => 'CREATED',
             'event_timestamp' => now(),
             'location_name' => $origin ? $origin->name : 'Origin Warehouse',
             'latitude' => $origin ? $origin->latitude : null,
@@ -238,6 +239,7 @@ class OperatorController extends Controller
         TrackingEvent::create([
             'shipment_id' => $shipment->id,
             'event_type' => $targetStatus,
+            'status' => $targetStatus,
             'event_timestamp' => now(),
             'location_name' => $locationName,
             'latitude' => $lat,
@@ -278,6 +280,7 @@ class OperatorController extends Controller
 
         $validated['shipment_id'] = $shipment->id;
         $validated['created_by'] = Auth::id();
+        $validated['status'] = $validated['event_type'];
 
         $event = TrackingEvent::create($validated);
 

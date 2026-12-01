@@ -9,6 +9,8 @@ class ShipmentException extends Model
 {
     use HasFactory;
 
+    protected $table = 'shipment_exceptions';
+
     protected $guarded = ['id'];
 
     public function shipment()

@@ -48,7 +48,7 @@
             </div>
         @endif
 
-        <form action="{{ url('/register') }}" method="POST">
+        <form action="/register" method="POST">
             @csrf
             <div class="mb-3">
                 <label class="form-label small fw-semibold text-secondary">Nama Lengkap / Perusahaan</label>

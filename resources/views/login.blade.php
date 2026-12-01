@@ -59,7 +59,7 @@
             </div>
         @endif
 
-        <form action="{{ url('/login') }}" method="POST">
+        <form action="/login" method="POST">
             @csrf
             <div class="mb-3">
                 <label for="email" class="form-label small fw-semibold text-secondary">Alamat Email</label>

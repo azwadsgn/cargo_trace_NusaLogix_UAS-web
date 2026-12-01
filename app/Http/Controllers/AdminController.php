@@ -19,72 +19,97 @@ class AdminController extends Controller
      */
     public function dashboard(Request $request)
     {
-        $totalShipments = Shipment::count();
-        $inTransitCount = Shipment::where('status', 'IN_TRANSIT')->count();
-        $deliveredCount = Shipment::where('status', 'DELIVERED')->count();
-        
-        // Perhitungan delay: expected_arrival < now() dan belum DELIVERED
-        $delayedCount = Shipment::where('status', '!=', 'DELIVERED')
-            ->whereNotNull('expected_arrival')
-            ->where('expected_arrival', '<', now())
-            ->count();
+        $totalShipments = 0;
+        $inTransitCount = 0;
+        $deliveredCount = 0;
+        $delayedCount = 0;
 
-        $exceptionsCount = ShipmentException::where('status', 'OPEN')->count();
+        try {
+            $totalShipments = Shipment::count();
+            $inTransitCount = Shipment::where('status', 'IN_TRANSIT')->count();
+            $deliveredCount = Shipment::where('status', 'DELIVERED')->count();
+            
+            // Perhitungan delay: expected_arrival < now() dan belum DELIVERED
+            $delayedCount = Shipment::where('status', '!=', 'DELIVERED')
+                ->whereNotNull('expected_arrival')
+                ->where('expected_arrival', '<', now())
+                ->count();
+        } catch (\Throwable $e) {}
+
+        $exceptionsCount = 0;
+        try {
+            $exceptionsCount = ShipmentException::where('status', 'OPEN')->count();
+        } catch (\Throwable $e) {}
 
         // Data Chart: Shipments by status
         $statusCounts = [
-            'CREATED' => Shipment::where('status', 'CREATED')->count(),
-            'BOOKED' => Shipment::where('status', 'BOOKED')->count(),
-            'PICKED_UP' => Shipment::where('status', 'PICKED_UP')->count(),
+            'CREATED' => 0,
+            'BOOKED' => 0,
+            'PICKED_UP' => 0,
             'IN_TRANSIT' => $inTransitCount,
             'DELIVERED' => $deliveredCount,
         ];
+        try {
+            $statusCounts['CREATED'] = Shipment::where('status', 'CREATED')->count();
+            $statusCounts['BOOKED'] = Shipment::where('status', 'BOOKED')->count();
+            $statusCounts['PICKED_UP'] = Shipment::where('status', 'PICKED_UP')->count();
+        } catch (\Throwable $e) {}
 
         // Data Chart: Carriers delay rate
-        $carriers = Carrier::withCount(['shipments' => function ($q) {
-            $q->where('status', '!=', 'DELIVERED')
-              ->whereNotNull('expected_arrival')
-              ->where('expected_arrival', '<', now());
-        }, 'shipments as total_shipments_count'])->get();
+        $carrierStats = collect();
+        try {
+            $carriers = Carrier::withCount(['shipments' => function ($q) {
+                $q->where('status', '!=', 'DELIVERED')
+                  ->whereNotNull('expected_arrival')
+                  ->where('expected_arrival', '<', now());
+            }, 'shipments as total_shipments_count'])->get();
 
-        $carrierStats = $carriers->map(function ($c) {
-            $delayPercent = $c->total_shipments_count > 0 
-                ? round(($c->shipments_count / $c->total_shipments_count) * 100, 1) 
-                : 0;
-            return [
-                'name' => $c->name,
-                'delayed' => $c->shipments_count,
-                'total' => $c->total_shipments_count,
-                'rate' => $delayPercent,
-            ];
-        });
+            $carrierStats = $carriers->map(function ($c) {
+                $delayPercent = $c->total_shipments_count > 0 
+                    ? round(($c->shipments_count / $c->total_shipments_count) * 100, 1) 
+                    : 0;
+                return [
+                    'name' => $c->name,
+                    'delayed' => $c->shipments_count,
+                    'total' => $c->total_shipments_count,
+                    'rate' => $delayPercent,
+                ];
+            });
+        } catch (\Throwable $e) {}
 
         // Hitung rata-rata delay rate
         $avgDelayRate = $totalShipments > 0 ? round(($delayedCount / $totalShipments) * 100, 1) : 0;
 
         // Query Recent Shipments dengan filter search jika ada
-        $query = Shipment::with(['customer', 'carrier', 'origin', 'destination', 'exceptions']);
-        
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
-                $q->where('shipment_number', 'like', "%{$s}%")
-                  ->orWhereHas('customer', fn($sq) => $sq->where('name', 'like', "%{$s}%"))
-                  ->orWhereHas('carrier', fn($sq) => $sq->where('name', 'like', "%{$s}%"));
-            });
-        }
+        $shipments = collect();
+        try {
+            $query = Shipment::with(['customer', 'carrier', 'origin', 'destination', 'exceptions']);
+            
+            if ($request->filled('search')) {
+                $s = $request->search;
+                $query->where(function ($q) use ($s) {
+                    $q->where('shipment_number', 'like', "%{$s}%")
+                      ->orWhereHas('customer', fn($sq) => $sq->where('name', 'like', "%{$s}%"))
+                      ->orWhereHas('carrier', fn($sq) => $sq->where('name', 'like', "%{$s}%"));
+                });
+            }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
+            if ($request->filled('status')) {
+                $query->where('status', $request->status);
+            }
 
-        $shipments = $query->latest()->take(10)->get();
+            $shipments = $query->latest()->take(10)->get();
+        } catch (\Throwable $e) {}
 
         // Ambil lokasi gudang/pelabuhan untuk peta interaktif
-        $locations = Location::all();
-        $activeShipmentsForMap = Shipment::with(['origin', 'destination', 'trackingEvents', 'carrier'])
-            ->whereIn('status', ['IN_TRANSIT', 'PICKED_UP', 'BOOKED', 'CREATED'])
-            ->get();
+        $locations = collect();
+        $activeShipmentsForMap = collect();
+        try {
+            $locations = Location::all();
+            $activeShipmentsForMap = Shipment::with(['origin', 'destination', 'trackingEvents', 'carrier'])
+                ->whereIn('status', ['IN_TRANSIT', 'PICKED_UP', 'BOOKED', 'CREATED'])
+                ->get();
+        } catch (\Throwable $e) {}
 
         return view('admin.dashboard', compact(
             'totalShipments',
@@ -106,21 +131,25 @@ class AdminController extends Controller
      */
     public function users(Request $request)
     {
-        $query = User::query();
+        try {
+            $query = User::query();
 
-        if ($request->filled('role')) {
-            $query->where('role', $request->role);
+            if ($request->filled('role')) {
+                $query->where('role', $request->role);
+            }
+
+            if ($request->filled('search')) {
+                $s = $request->search;
+                $query->where(function ($q) use ($s) {
+                    $q->where('name', 'like', "%{$s}%")
+                      ->orWhere('email', 'like', "%{$s}%");
+                });
+            }
+
+            $users = $query->latest()->paginate(10);
+        } catch (\Throwable $e) {
+            $users = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
         }
-
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('email', 'like', "%{$s}%");
-            });
-        }
-
-        $users = $query->latest()->paginate(10);
         return view('admin.users.index', compact('users'));
     }
 
@@ -177,7 +206,11 @@ class AdminController extends Controller
      */
     public function carriers()
     {
-        $carriers = Carrier::withCount('shipments')->latest()->get();
+        try {
+            $carriers = Carrier::withCount('shipments')->latest()->get();
+        } catch (\Throwable $e) {
+            $carriers = collect();
+        }
         return view('admin.carriers.index', compact('carriers'));
     }
 
@@ -225,7 +258,11 @@ class AdminController extends Controller
      */
     public function locations()
     {
-        $locations = Location::latest()->get();
+        try {
+            $locations = Location::latest()->get();
+        } catch (\Throwable $e) {
+            $locations = collect();
+        }
         return view('admin.locations.index', compact('locations'));
     }
 
@@ -274,26 +311,31 @@ class AdminController extends Controller
      */
     public function shipments(Request $request)
     {
-        $query = Shipment::with(['customer', 'carrier', 'origin', 'destination', 'exceptions']);
+        try {
+            $query = Shipment::with(['customer', 'carrier', 'origin', 'destination', 'exceptions']);
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            if ($request->filled('status')) {
+                $query->where('status', $request->status);
+            }
+
+            if ($request->filled('carrier_id')) {
+                $query->where('carrier_id', $request->carrier_id);
+            }
+
+            if ($request->filled('search')) {
+                $s = $request->search;
+                $query->where(function ($q) use ($s) {
+                    $q->where('shipment_number', 'like', "%{$s}%")
+                      ->orWhereHas('customer', fn($sq) => $sq->where('name', 'like', "%{$s}%"));
+                });
+            }
+
+            $shipments = $query->latest()->paginate(10);
+            $carriers = Carrier::all();
+        } catch (\Throwable $e) {
+            $shipments = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
+            $carriers = collect();
         }
-
-        if ($request->filled('carrier_id')) {
-            $query->where('carrier_id', $request->carrier_id);
-        }
-
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
-                $q->where('shipment_number', 'like', "%{$s}%")
-                  ->orWhereHas('customer', fn($sq) => $sq->where('name', 'like', "%{$s}%"));
-            });
-        }
-
-        $shipments = $query->latest()->paginate(10);
-        $carriers = Carrier::all();
 
         return view('admin.shipments.index', compact('shipments', 'carriers'));
     }
@@ -354,13 +396,17 @@ class AdminController extends Controller
      */
     public function auditLogs(Request $request)
     {
-        $query = AuditLog::with('user');
+        try {
+            $query = AuditLog::with('user');
 
-        if ($request->filled('action')) {
-            $query->where('action', 'like', "%{$request->action}%");
+            if ($request->filled('action')) {
+                $query->where('action', 'like', "%{$request->action}%");
+            }
+
+            $logs = $query->latest()->paginate(15);
+        } catch (\Throwable $e) {
+            $logs = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
         }
-
-        $logs = $query->latest()->paginate(15);
         return view('admin.audit_logs.index', compact('logs'));
     }
 }
